@@ -1588,7 +1588,7 @@ function getBvAndTitle(videoElement) {
         videoInfoDict[videoBv].videoLink = videoLinkElement.href;
     }
 
-    // 没有拿到Bv号，提前结束
+    // 判断是否拿到Bv号
     if (!videoBv) {
         // consoleLogOutput(videoElement, "getBvAndTitle() 没有拿到Bv号 提前结束 跳过剩下主函数步骤");
         return false;
@@ -1763,11 +1763,6 @@ function getVideoApiInfo(videoBv) {
 
 // 处理匹配短时长视频
 function handleBlockedShortDuration(videoBv) {
-    // 判断是否拿到视频时长
-    if (!videoInfoDict[videoBv].videoDuration) {
-        return;
-    }
-
     // 判断设置的屏蔽短时长视频值 是否大于 视频时长
     if (blockedParameter.blockedShortDuration > videoInfoDict[videoBv].videoDuration) {
         // 标记为屏蔽目标并记录触发的规则
@@ -1777,12 +1772,7 @@ function handleBlockedShortDuration(videoBv) {
 
 // 处理匹配屏蔽低播放量视频
 function handleBlockedBelowVideoViews(videoBv) {
-    // 判断是否拿到视频播放量
-    if (!videoInfoDict[videoBv].videoView) {
-        return;
-    }
-
-    // 判断设置的屏蔽视频点赞率值 是否大于 视频的点赞率
+    // 判断设置的屏蔽视频播放量值 是否大于 视频的播放量
     if (blockedParameter.blockedBelowVideoViews > videoInfoDict[videoBv].videoView) {
         // 标记为屏蔽目标并记录触发的规则
         markAsBlockedTarget(videoBv, "屏蔽低播放量", videoInfoDict[videoBv].videoView + "次");
@@ -1791,11 +1781,6 @@ function handleBlockedBelowVideoViews(videoBv) {
 
 // 处理匹配屏蔽低于指定点赞率的视频
 function handleBlockedBelowLikesRate(videoBv) {
-    // 判断是否拿到视频点赞数
-    if (!videoInfoDict[videoBv].videoLikesRate) {
-        return;
-    }
-
     // 判断设置的屏蔽视频点赞率值 是否大于 视频的点赞率
     if (blockedParameter.blockedBelowLikesRate > videoInfoDict[videoBv].videoLikesRate) {
         // 标记为屏蔽目标并记录触发的规则
@@ -1805,11 +1790,6 @@ function handleBlockedBelowLikesRate(videoBv) {
 
 // 处理匹配屏蔽低于指定投币率的视频
 function handleBlockedBelowCoinRate(videoBv) {
-    // 判断是否拿到视频投币数
-    if (!videoInfoDict[videoBv].videoCoinRate) {
-        return;
-    }
-
     // 判断设置的屏蔽视频投币率值 是否大于 视频的投币率
     if (blockedParameter.blockedBelowCoinRate > videoInfoDict[videoBv].videoCoinRate) {
         // 标记为屏蔽目标并记录触发的规则
@@ -1988,7 +1968,7 @@ function getVideoApiUpInfo(videoBv) {
     //     return;
     // }
 
-    // 没有拿到UP主的Uid，跳过
+    // 判断是否拿到UP主的Uid
     if (!videoInfoDict[videoBv].videoUpUid) {
         return;
     }
@@ -2055,17 +2035,12 @@ function getVideoApiUpInfo(videoBv) {
 
 // 处理匹配的低于指定UP主等级的视频
 function handleBlockedBelowUpLevel(videoBv) {
-    // 没有拿到UP主的Uid，跳过
+    // 判断是否拿到UP主的Uid
     if (!videoInfoDict[videoBv].videoUpUid) {
         return;
     }
 
     const upUid = videoInfoDict[videoBv].videoUpUid;
-
-    // 没有拿到UP主等级，跳过
-    if (!videoUpInfoDict[upUid]?.upLevel) {
-        return;
-    }
 
     // 判断设置的屏蔽UP主等级 是否大于 视频的UP主等级
     if (blockedParameter.blockedBelowUpLevel > videoUpInfoDict[upUid].upLevel) {
@@ -2076,17 +2051,12 @@ function handleBlockedBelowUpLevel(videoBv) {
 
 // 处理匹配的低于指定UP主粉丝数的视频
 function handleBlockedBelowUpFans(videoBv) {
-    // 没有拿到UP主的Uid，跳过
+    // 判断是否拿到UP主的Uid，跳过
     if (!videoInfoDict[videoBv].videoUpUid) {
         return;
     }
 
     const upUid = videoInfoDict[videoBv].videoUpUid;
-
-    // 没有拿到UP主粉丝数，跳过
-    if (!videoUpInfoDict[upUid].upFans) {
-        return;
-    }
 
     // 判断设置的屏蔽UP主粉丝数 是否大于 视频的UP主粉丝数
     if (blockedParameter.blockedBelowUpFans > videoUpInfoDict[upUid].upFans) {
@@ -2097,14 +2067,14 @@ function handleBlockedBelowUpFans(videoBv) {
 
 // 处理匹配的包含相关UP主简介的视频
 function handleBlockedUpSigns(videoBv) {
-    // 没有拿到UP主的Uid，跳过
+    // 判断是否拿到UP主的Uid
     if (!videoInfoDict[videoBv].videoUpUid) {
         return;
     }
 
     const upUid = videoInfoDict[videoBv].videoUpUid;
 
-    // 没有拿到UP主简介，跳过
+    // 判断是否拿到UP主简介
     if (!videoUpInfoDict[upUid].upSign) {
         return;
     }
@@ -2851,7 +2821,7 @@ function FuckYouBilibiliRecommendationSystem() {
         // 网页获取视频元素的Bv号和标题
         let videoBv = getBvAndTitle(videoElement);
 
-        // 如果没有拿到Bv号，跳过后续操作
+        // 判断是否拿到Bv号
         if (!videoBv) {
             continue;
         }
