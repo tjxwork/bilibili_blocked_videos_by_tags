@@ -1260,6 +1260,246 @@ let videoInfoDict = {};
 // 视频的UP信息对象，以upUid为键, 用于短时间内的缓存查询
 let videoUpInfoDict = {};
 
+// 视频 v2 分区映射，以 tid_v2 为键
+const videoPartitionNameByTidV2 = {
+    1005: "动画",
+    2037: "同人动画",
+    2038: "模玩周边",
+    2039: "cosplay",
+    2040: "二次元线下",
+    2041: "动漫剪辑",
+    2042: "动漫评论",
+    2043: "动漫速读",
+    2044: "动漫配音",
+    2045: "动漫资讯",
+    2046: "网文解读",
+    2047: "虚拟up主",
+    2048: "特摄",
+    2049: "布袋戏",
+    2050: "漫画·动态漫",
+    2051: "广播剧",
+    2052: "动漫reaction",
+    2053: "动漫教学",
+    2054: "二次元其他",
+    1008: "游戏",
+    2064: "单人RPG游戏",
+    2065: "MMORPG游戏",
+    2066: "单机主机类游戏",
+    2067: "SLG游戏",
+    2068: "回合制策略游戏",
+    2069: "即时策略游戏",
+    2070: "MOBA游戏",
+    2071: "射击游戏",
+    2072: "体育竞速游戏",
+    2073: "动作竞技游戏",
+    2074: "音游舞游",
+    2075: "模拟经营游戏",
+    2076: "女性向游戏",
+    2077: "休闲/小游戏",
+    2078: "沙盒类",
+    2079: "其他游戏",
+    1007: "鬼畜",
+    2059: "鬼畜调教",
+    2060: "鬼畜剧场",
+    2061: "人力VOCALOID",
+    2062: "音MAD",
+    2063: "鬼畜综合",
+    1003: "音乐",
+    2016: "原创音乐",
+    2017: "MV",
+    2018: "音乐现场",
+    2019: "乐迷饭拍",
+    2020: "翻唱",
+    2021: "演奏",
+    2022: "VOCALOID",
+    2023: "AI音乐",
+    2024: "电台·歌单",
+    2025: "音乐教学",
+    2026: "乐评盘点",
+    2027: "音乐综合",
+    1004: "舞蹈",
+    2028: "宅舞",
+    2029: "街舞",
+    2030: "颜值·网红舞",
+    2031: "明星舞蹈",
+    2032: "国风舞蹈",
+    2033: "舞蹈教学",
+    2034: "芭蕾舞",
+    2035: "wota艺",
+    2036: "舞蹈综合",
+    1001: "影视",
+    2001: "影视解读",
+    2002: "影视剪辑",
+    2003: "影视资讯",
+    2004: "影视正片搬运",
+    2005: "短剧短片",
+    2006: "AI影视",
+    2007: "影视reaction",
+    2008: "影视综合",
+    1002: "娱乐",
+    2009: "娱乐评论",
+    2010: "明星剪辑",
+    2011: "娱乐饭拍&现场",
+    2012: "娱乐资讯",
+    2013: "娱乐reaction",
+    2014: "娱乐综艺正片",
+    2015: "娱乐综合",
+    1010: "知识",
+    2084: "应试教育",
+    2085: "非应试语言学习",
+    2086: "大学专业知识",
+    2087: "商业财经",
+    2088: "社会观察",
+    2089: "时政解读",
+    2090: "人文历史",
+    2091: "设计艺术",
+    2092: "心理杂谈",
+    2093: "职场发展",
+    2094: "科学科普",
+    2095: "其他知识杂谈",
+    1012: "科技数码",
+    2099: "电脑",
+    2100: "手机",
+    2101: "平板电脑",
+    2102: "摄影摄像",
+    2103: "工程机械",
+    2104: "自制发明/设备",
+    2105: "科技数码综合",
+    1009: "资讯",
+    2080: "时政资讯",
+    2081: "海外资讯",
+    2082: "社会资讯",
+    2083: "综合资讯",
+    1020: "美食",
+    2149: "美食制作",
+    2150: "美食探店",
+    2151: "美食测评",
+    2152: "美食记录",
+    2153: "美食综合",
+    1021: "小剧场",
+    2154: "剧情演绎",
+    2155: "语言类小剧场",
+    2156: "UP主小综艺",
+    2157: "街头采访",
+    1013: "汽车",
+    2106: "汽车测评",
+    2107: "汽车文化",
+    2108: "汽车生活",
+    2109: "汽车技术",
+    2110: "汽车综合",
+    1014: "时尚美妆",
+    2111: "美妆",
+    2112: "护肤",
+    2113: "仿装cos",
+    2114: "鞋服穿搭",
+    2115: "箱包配饰",
+    2116: "珠宝首饰",
+    2117: "三坑",
+    2118: "时尚解读",
+    2119: "时尚综合",
+    1018: "体育运动",
+    2133: "潮流运动",
+    2134: "足球",
+    2135: "篮球",
+    2136: "跑步",
+    2137: "武术",
+    2138: "格斗",
+    2139: "羽毛球",
+    2140: "体育资讯",
+    2141: "体育赛事",
+    2142: "体育综合",
+    1024: "动物",
+    2167: "猫",
+    2168: "狗",
+    2169: "小宠异宠",
+    2170: "野生动物·动物解说科普",
+    2171: "动物综合·二创",
+    1029: "vlog",
+    2194: "中外生活vlog",
+    2195: "学生vlog",
+    2196: "职业vlog",
+    2197: "其他vlog",
+    1006: "绘画",
+    2055: "二次元绘画",
+    2056: "非二次元绘画",
+    2057: "绘画学习",
+    2058: "绘画综合",
+    1011: "人工智能",
+    2096: "AI学习",
+    2097: "AI资讯",
+    2098: "AI杂谈",
+    1015: "家装房产",
+    2120: "买房租房",
+    2121: "家庭装修",
+    2122: "家居展示",
+    2123: "家用电器",
+    1016: "户外潮流",
+    2124: "露营",
+    2125: "徒步",
+    2126: "户外探秘",
+    2127: "户外综合",
+    1017: "健身",
+    2128: "健身科普",
+    2129: "健身跟练教学",
+    2130: "健身记录",
+    2131: "健身身材展示",
+    2132: "健身综合",
+    1019: "手工",
+    2143: "文具手帐",
+    2144: "轻手作",
+    2145: "传统手工艺",
+    2146: "解压手工",
+    2147: "DIY玩具",
+    2148: "其他手工",
+    1022: "旅游出行",
+    2158: "旅游记录",
+    2159: "旅游攻略",
+    2160: "城市出行",
+    2161: "公共交通",
+    1023: "三农",
+    2162: "农村种植",
+    2163: "赶海捕鱼",
+    2164: "打野采摘",
+    2165: "农业技术",
+    2166: "农村生活",
+    1025: "亲子",
+    2172: "孕产护理",
+    2173: "婴幼护理",
+    2174: "儿童才艺",
+    2175: "萌娃",
+    2176: "亲子互动",
+    2177: "亲子教育",
+    2178: "亲子综合",
+    1026: "健康",
+    2179: "健康科普",
+    2180: "养生",
+    2181: "两性知识",
+    2182: "心理健康",
+    2183: "助眠视频·ASMR",
+    2184: "医疗保健综合",
+    1027: "情感",
+    2185: "家庭关系",
+    2186: "恋爱关系",
+    2187: "人际关系",
+    2188: "自我成长",
+    1030: "生活兴趣",
+    2198: "休闲玩乐",
+    2199: "线下演出",
+    2200: "文玩文创",
+    2201: "潮玩玩具",
+    2202: "兴趣综合",
+    1031: "生活经验",
+    2203: "生活技能",
+    2204: "办事流程",
+    2205: "婚嫁",
+    1028: "神秘学",
+    2189: "塔罗占卜",
+    2190: "星座占星",
+    2191: "传统玄学",
+    2192: "疗愈成长",
+    2193: "其他神秘学",
+};
+
 // 上次输出的视频详细信息对象，用于控制台判断是否输出日志
 let lastConsoleVideoInfoDict = {};
 
@@ -1706,7 +1946,7 @@ function getVideoApiInfo(videoBv) {
             videoInfoDict[videoBv].videoDuration = videoApiInfoJson.data.duration;
 
             // API获取的视频分区
-            videoInfoDict[videoBv].videoPartitions = videoApiInfoJson.data.tname;
+            videoInfoDict[videoBv].videoPartitions = getVideoPartitionNameFromApiData(videoApiInfoJson.data);
 
             // API获取的视频播放数
             videoInfoDict[videoBv].videoView = videoApiInfoJson.data.stat.view;
@@ -1759,6 +1999,21 @@ function getVideoApiInfo(videoBv) {
             FuckYouBilibiliRecommendationSystem();
         })
         .catch((error) => consoleLogOutput(videoBv, "getVideoApiInfo() Fetch错误:", error));
+}
+
+// 按 v2 分区 ID 获取分区名称
+function getVideoPartitionNameByTidV2(tidV2) {
+    return videoPartitionNameByTidV2[tidV2] || "";
+}
+
+// 从视频API数据中获取视频分区名称
+function getVideoPartitionNameFromApiData(videoApiInfoData) {
+    return (
+        videoApiInfoData.tname_v2 ||
+        getVideoPartitionNameByTidV2(videoApiInfoData.tid_v2 || videoApiInfoData.tid) ||
+        videoApiInfoData.tname ||
+        ""
+    );
 }
 
 // 处理匹配短时长视频
@@ -2169,6 +2424,433 @@ function getVideoApiTags(videoBv) {
             FuckYouBilibiliRecommendationSystem();
         })
         .catch((error) => consoleLogOutput(videoBv, "getVideoApiTags() Fetch错误:", error));
+}
+
+// 确保快速屏蔽相关数组存在
+function ensureQuickBlockArrays() {
+    blockedParameter.blockedNameOrUid_Array = blockedParameter.blockedNameOrUid_Array || [];
+    blockedParameter.blockedVideoPartitions_Array = blockedParameter.blockedVideoPartitions_Array || [];
+    blockedParameter.blockedTag_Array = blockedParameter.blockedTag_Array || [];
+}
+
+// 快速屏蔽匹配用的文本标准化
+function normalizeQuickBlockText(value) {
+    return String(value || "").trim().toLowerCase();
+}
+
+// 查找快速屏蔽列表中的项目
+function findQuickBlockItemIndex(array, value) {
+    const normalizedValue = normalizeQuickBlockText(value);
+    return array.findIndex((item) => normalizeQuickBlockText(item) === normalizedValue);
+}
+
+// 保存快速屏蔽设置并立即刷新屏蔽效果
+function saveQuickBlockSettingsAndRefresh() {
+    GM_setValue("GM_blockedParameter", blockedParameter);
+    FuckYouBilibiliRecommendationSystem();
+}
+
+// 设置快速屏蔽弹窗按钮状态
+function setQuickBlockToggleButtonState(button, active, activeText, inactiveText) {
+    button.style.background = active ? "#4caf50" : "#3a3a3a";
+    button.style.color = "#fff";
+    button.title = active ? "点击从屏蔽列表中移除" : "点击添加到屏蔽列表";
+    button.textContent = active ? activeText : inactiveText;
+}
+
+// 创建快速屏蔽弹窗按钮
+function createQuickBlockModalButton(text) {
+    const button = document.createElement("button");
+    button.textContent = text;
+    button.style.padding = "8px 16px";
+    button.style.border = "none";
+    button.style.borderRadius = "4px";
+    button.style.cursor = "pointer";
+    button.style.transition = "all 0.2s ease";
+    button.style.fontSize = "14px";
+    button.style.fontWeight = "600";
+    return button;
+}
+
+// 创建快速屏蔽弹窗分区块
+function createQuickBlockSection(titleText) {
+    const section = document.createElement("div");
+    section.style.marginBottom = "24px";
+
+    const title = document.createElement("h3");
+    title.textContent = titleText;
+    title.style.margin = "0 0 12px 0";
+    title.style.fontSize = "18px";
+    title.style.color = "#ccc";
+    section.appendChild(title);
+
+    return section;
+}
+
+// 给视频卡片添加快速屏蔽按钮
+function injectQuickBlockButton(videoElement, videoBv) {
+    if (!videoElement || !videoBv || videoElement.dataset.quickBlockButtonAdded === "1") {
+        return;
+    }
+
+    videoElement.dataset.quickBlockButtonAdded = "1";
+
+    if (!videoElement.style.position) {
+        videoElement.style.position = "relative";
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "quickBlockButton";
+    button.textContent = "屏";
+    button.setAttribute("aria-label", "快速添加屏蔽");
+    button.style.position = "absolute";
+    button.style.right = "6px";
+    button.style.bottom = "6px";
+    button.style.zIndex = "20";
+    button.style.width = "30px";
+    button.style.height = "30px";
+    button.style.border = "none";
+    button.style.borderRadius = "6px";
+    button.style.background = "#0094ca";
+    button.style.color = "#fff";
+    button.style.cursor = "pointer";
+    button.style.boxShadow = "0 2px 8px rgba(0,0,0,0.3)";
+    button.style.fontSize = "14px";
+    button.style.fontWeight = "700";
+
+    button.addEventListener("click", async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (button.disabled) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "...";
+
+        try {
+            await loadQuickBlockVideoInfo(videoBv);
+            showQuickBlockModal(videoBv);
+        } catch (error) {
+            consoleLogOutput(videoBv, "快速屏蔽信息获取失败:", error);
+            button.textContent = "失败";
+            setTimeout(() => {
+                button.textContent = "屏";
+            }, 1200);
+        } finally {
+            button.disabled = false;
+            if (button.textContent === "...") {
+                button.textContent = "屏";
+            }
+        }
+    });
+
+    videoElement.appendChild(button);
+}
+
+// 加载快速屏蔽弹窗所需的视频信息
+async function loadQuickBlockVideoInfo(videoBv) {
+    if (!videoInfoDict[videoBv]) {
+        videoInfoDict[videoBv] = {};
+    }
+
+    const videoInfo = videoInfoDict[videoBv];
+
+    if (!videoInfo.videoUpUid || !videoInfo.videoUpName || !videoInfo.videoPartitions) {
+        await fetchQuickBlockVideoInfo(videoBv);
+    }
+
+    if (!Array.isArray(videoInfo.videoTags)) {
+        await fetchQuickBlockVideoTags(videoBv);
+    }
+
+    return videoInfoDict[videoBv];
+}
+
+// 快速屏蔽弹窗使用的视频基础信息请求
+async function fetchQuickBlockVideoInfo(videoBv) {
+    const response = await fetch(`https://api.bilibili.com/x/web-interface/view?bvid=${videoBv}`);
+    const videoApiInfoJson = await response.json();
+
+    if (!videoApiInfoJson?.data) {
+        throw new Error("视频信息API未返回data");
+    }
+
+    const videoApiInfoData = videoApiInfoJson.data;
+    const videoInfo = videoInfoDict[videoBv];
+
+    videoInfo.videoTitle = videoInfo.videoTitle || videoApiInfoData.title;
+    videoInfo.videoUpName = videoApiInfoData.owner?.name || videoInfo.videoUpName;
+    videoInfo.videoUpUid = videoApiInfoData.owner?.mid || videoInfo.videoUpUid;
+    videoInfo.videoPartitions = getVideoPartitionNameFromApiData(videoApiInfoData);
+}
+
+// 快速屏蔽弹窗使用的视频标签请求
+async function fetchQuickBlockVideoTags(videoBv) {
+    try {
+        const response = await fetch(`https://api.bilibili.com/x/web-interface/view/detail/tag?bvid=${videoBv}`);
+        const videoApiTagsJson = await response.json();
+
+        if (Array.isArray(videoApiTagsJson?.data)) {
+            videoInfoDict[videoBv].videoTags = videoApiTagsJson.data
+                .map((tagItem) => tagItem.tag_name || "")
+                .map((tagName) => tagName.trim())
+                .filter(Boolean);
+        } else {
+            videoInfoDict[videoBv].videoTags = [];
+        }
+    } catch (error) {
+        videoInfoDict[videoBv].videoTags = [];
+        consoleLogOutput(videoBv, "快速屏蔽标签获取失败:", error);
+    }
+}
+
+// 显示快速屏蔽弹窗
+function showQuickBlockModal(videoBv) {
+    ensureQuickBlockArrays();
+
+    document.getElementById("quickBlockModal")?.remove();
+    document.getElementById("quickBlockOverlay")?.remove();
+
+    const videoInfo = videoInfoDict[videoBv] || {};
+
+    const overlay = document.createElement("div");
+    overlay.id = "quickBlockOverlay";
+    overlay.style.position = "fixed";
+    overlay.style.top = "0";
+    overlay.style.left = "0";
+    overlay.style.width = "100%";
+    overlay.style.height = "100%";
+    overlay.style.background = "rgba(0,0,0,0.7)";
+    overlay.style.zIndex = "999899";
+
+    const modal = document.createElement("div");
+    modal.id = "quickBlockModal";
+    modal.style.position = "fixed";
+    modal.style.top = "50%";
+    modal.style.left = "50%";
+    modal.style.transform = "translate(-50%, -50%)";
+    modal.style.zIndex = "999900";
+    modal.style.background = "#2a2a2a";
+    modal.style.padding = "24px";
+    modal.style.borderRadius = "8px";
+    modal.style.boxShadow = "0 4px 12px rgba(0,0,0,0.3)";
+    modal.style.maxWidth = "90vw";
+    modal.style.width = "860px";
+    modal.style.maxHeight = "82vh";
+    modal.style.overflow = "auto";
+    modal.style.color = "#fff";
+    modal.style.fontSize = "16px";
+
+    const closeModal = () => {
+        modal.remove();
+        overlay.remove();
+        document.removeEventListener("keydown", handleKeydown);
+    };
+
+    const handleKeydown = (event) => {
+        if (event.key === "Escape") {
+            closeModal();
+        }
+    };
+
+    overlay.addEventListener("click", closeModal);
+    document.addEventListener("keydown", handleKeydown);
+
+    const title = document.createElement("h2");
+    title.textContent = "快速添加屏蔽";
+    title.style.margin = "0 0 14px 0";
+    title.style.fontSize = "22px";
+    modal.appendChild(title);
+
+    const videoTitle = document.createElement("div");
+    videoTitle.textContent = videoInfo.videoTitle ? `标题：${videoInfo.videoTitle}` : `BV：${videoBv}`;
+    videoTitle.style.marginBottom = "20px";
+    videoTitle.style.color = "#ddd";
+    modal.appendChild(videoTitle);
+
+    appendQuickBlockUpSection(modal, videoInfo);
+    appendQuickBlockPartitionSection(modal, videoInfo);
+    appendQuickBlockTagsSection(modal, videoInfo);
+
+    const buttonContainer = document.createElement("div");
+    buttonContainer.style.display = "flex";
+    buttonContainer.style.justifyContent = "flex-end";
+
+    const closeButton = createQuickBlockModalButton("关闭");
+    closeButton.style.background = "#666";
+    closeButton.style.color = "#fff";
+    closeButton.addEventListener("click", closeModal);
+    buttonContainer.appendChild(closeButton);
+    modal.appendChild(buttonContainer);
+
+    document.body.appendChild(overlay);
+    document.body.appendChild(modal);
+}
+
+// 添加UP主快速屏蔽区域
+function appendQuickBlockUpSection(modal, videoInfo) {
+    const upName = videoInfo.videoUpName || "";
+    const upUid = videoInfo.videoUpUid ? String(videoInfo.videoUpUid) : "";
+
+    if (!upName && !upUid) {
+        return;
+    }
+
+    const section = createQuickBlockSection("UP主屏蔽");
+
+    const upInfo = document.createElement("div");
+    upInfo.textContent = upUid ? `${upName || "未知UP主"} (UID: ${upUid})` : upName;
+    upInfo.style.marginBottom = "12px";
+    upInfo.style.color = "#ddd";
+    section.appendChild(upInfo);
+
+    const button = createQuickBlockModalButton("");
+    const storedValue = upUid || upName;
+
+    const updateButton = () => {
+        const blockedByUid = upUid && blockedParameter.blockedNameOrUid_Array.includes(upUid);
+        const blockedByName = upName && blockedParameter.blockedNameOrUid_Array.includes(upName);
+        setQuickBlockToggleButtonState(button, blockedByUid || blockedByName, "已屏蔽此UP主", "屏蔽此UP主");
+    };
+
+    button.addEventListener("click", () => {
+        const uidIndex = upUid ? blockedParameter.blockedNameOrUid_Array.indexOf(upUid) : -1;
+        const nameIndex = upName ? blockedParameter.blockedNameOrUid_Array.indexOf(upName) : -1;
+
+        if (uidIndex === -1 && nameIndex === -1) {
+            blockedParameter.blockedNameOrUid_Array.push(storedValue);
+        } else {
+            if (uidIndex !== -1) {
+                blockedParameter.blockedNameOrUid_Array.splice(uidIndex, 1);
+            }
+            const updatedNameIndex = upName ? blockedParameter.blockedNameOrUid_Array.indexOf(upName) : -1;
+            if (updatedNameIndex !== -1) {
+                blockedParameter.blockedNameOrUid_Array.splice(updatedNameIndex, 1);
+            }
+        }
+
+        updateButton();
+        saveQuickBlockSettingsAndRefresh();
+    });
+
+    updateButton();
+    section.appendChild(button);
+    modal.appendChild(section);
+}
+
+// 添加分区快速屏蔽区域
+function appendQuickBlockPartitionSection(modal, videoInfo) {
+    const videoPartition = videoInfo.videoPartitions || "";
+    if (!videoPartition) {
+        return;
+    }
+
+    const section = createQuickBlockSection("视频分区");
+    const button = createQuickBlockModalButton("");
+
+    const updateButton = () => {
+        const isBlocked = findQuickBlockItemIndex(blockedParameter.blockedVideoPartitions_Array, videoPartition) !== -1;
+        setQuickBlockToggleButtonState(button, isBlocked, videoPartition, videoPartition);
+    };
+
+    button.addEventListener("click", () => {
+        const index = findQuickBlockItemIndex(blockedParameter.blockedVideoPartitions_Array, videoPartition);
+
+        if (index === -1) {
+            blockedParameter.blockedVideoPartitions_Array.push(videoPartition);
+        } else {
+            blockedParameter.blockedVideoPartitions_Array.splice(index, 1);
+        }
+
+        updateButton();
+        saveQuickBlockSettingsAndRefresh();
+    });
+
+    updateButton();
+    section.appendChild(button);
+    modal.appendChild(section);
+}
+
+// 添加标签快速屏蔽区域
+function appendQuickBlockTagsSection(modal, videoInfo) {
+    const tags = Array.isArray(videoInfo.videoTags) ? videoInfo.videoTags.filter(Boolean) : [];
+    const section = createQuickBlockSection("视频标签");
+
+    const description = document.createElement("p");
+    description.textContent = "绿色背景表示已添加到屏蔽列表，点击可移除；灰色背景表示未添加，点击可添加";
+    description.style.margin = "0 0 15px 0";
+    description.style.color = "#ccc";
+    section.appendChild(description);
+
+    if (tags.length === 0) {
+        const emptyText = document.createElement("div");
+        emptyText.textContent = "暂无可用标签或标签加载失败";
+        emptyText.style.color = "#aaa";
+        section.appendChild(emptyText);
+        modal.appendChild(section);
+        return;
+    }
+
+    const tagsContainer = document.createElement("div");
+    tagsContainer.style.display = "flex";
+    tagsContainer.style.flexWrap = "wrap";
+    tagsContainer.style.gap = "10px";
+    tagsContainer.style.marginBottom = "18px";
+
+    const tagButtonUpdaters = [];
+
+    tags.forEach((tag) => {
+        const tagButton = createQuickBlockModalButton("");
+
+        const updateTagButton = () => {
+            const isBlocked = findQuickBlockItemIndex(blockedParameter.blockedTag_Array, tag) !== -1;
+            setQuickBlockToggleButtonState(tagButton, isBlocked, tag, tag);
+        };
+
+        tagButton.addEventListener("click", () => {
+            const index = findQuickBlockItemIndex(blockedParameter.blockedTag_Array, tag);
+
+            if (index === -1) {
+                blockedParameter.blockedTag_Array.push(tag);
+            } else {
+                blockedParameter.blockedTag_Array.splice(index, 1);
+            }
+
+            updateTagButton();
+            saveQuickBlockSettingsAndRefresh();
+        });
+
+        updateTagButton();
+        tagButtonUpdaters.push(updateTagButton);
+        tagsContainer.appendChild(tagButton);
+    });
+
+    const addAllButton = createQuickBlockModalButton("一键全部添加标签");
+    addAllButton.style.background = "#558eff";
+    addAllButton.style.color = "#fff";
+
+    addAllButton.addEventListener("click", () => {
+        tags.forEach((tag) => {
+            if (findQuickBlockItemIndex(blockedParameter.blockedTag_Array, tag) === -1) {
+                blockedParameter.blockedTag_Array.push(tag);
+            }
+        });
+
+        tagButtonUpdaters.forEach((updateTagButton) => updateTagButton());
+        saveQuickBlockSettingsAndRefresh();
+
+        addAllButton.textContent = "已全部添加";
+        setTimeout(() => {
+            addAllButton.textContent = "一键全部添加标签";
+        }, 1000);
+    });
+
+    section.appendChild(tagsContainer);
+    section.appendChild(addAllButton);
+    modal.appendChild(section);
 }
 
 // 处理匹配的屏蔽标签
@@ -2855,6 +3537,9 @@ function FuckYouBilibiliRecommendationSystem() {
         if (!videoBv) {
             continue;
         }
+
+        // 添加快速屏蔽按钮
+        injectQuickBlockButton(videoElement, videoBv);
 
         // 是否启用 屏蔽标题
         if (blockedParameter.blockedTitle_Switch && blockedParameter.blockedTitle_Array.length > 0) {
