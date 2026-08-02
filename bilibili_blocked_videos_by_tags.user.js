@@ -97,6 +97,11 @@ let blockedParameter = GM_getValue("GM_blockedParameter", {
     blockedTitle_UseRegular: true,
     blockedTitle_Array: [],
 
+    // 屏蔽创作声明
+    blockedExtraInfo_Switch: true,
+    blockedExtraInfo_UseRegular: true,
+    blockedExtraInfo_Array: [],
+
     // 屏蔽Up主和Uid
     blockedNameOrUid_Switch: true,
     blockedNameOrUid_UseRegular: false,
@@ -605,6 +610,23 @@ let menuUiHTML = `
                 </li>
             </ul>
         </div>
+        
+        <div class="menuOptions">
+            <div class="titleLabelLeft">
+                <label title="检测视频标题下方的声明信息（如：疑似AI生成、危险行为）"><input type="checkbox" v-model="menuUiSettings.blockedExtraInfo_Switch" />按声明信息屏蔽(?)</label>
+            </div>
+            <div class="titleLabelRight">
+                <label title="正则是什么可以问AI，你也可以理解成模糊匹配"><input type="checkbox" v-model="menuUiSettings.blockedExtraInfo_UseRegular" />启用正则(?)</label>
+            </div>
+            <input type="text" placeholder="多项输入请用英文逗号间隔" spellcheck="false"
+                v-model="tempInputValue.blockedExtraInfo_Array" /><button
+                @click="addArrayButton(tempInputValue, menuUiSettings, 'blockedExtraInfo_Array')">添加</button>
+            <ul>
+                <li v-for="(value, index) in menuUiSettings.blockedExtraInfo_Array">
+                    {{getDisplayText(value, index)}}<button @click="delArrayButton(index, menuUiSettings.blockedExtraInfo_Array)">×</button>
+                </li>
+            </ul>
+        </div>
 
         <div class="menuOptions">
             <div class="titleLabelLeft">
@@ -948,6 +970,7 @@ function blockedMenuUi() {
             // 临时存储的各数组对应的输入值
             const tempInputValue = reactive({
                 blockedTitle_Array: "",
+                blockedExtraInfo_Array: "",
                 blockedNameOrUid_Array: "",
                 blockedVideoPartitions_Array: "",
                 blockedTag_Array: "",
@@ -1644,6 +1667,40 @@ function handleBlockedTitle(videoBv) {
     }
 }
 
+// 处理创作声明
+function handleBlockedExtraInfo(videoBv) {
+    // 判断是否拿到声明信息，如果没有则直接跳过
+    if (!videoInfoDict[videoBv].videoArgueMsg) {
+        return;
+    }
+
+    // 是否启用正则
+    if (blockedParameter.blockedExtraInfo_UseRegular) {
+        const blockedExtraInfoHitItem = blockedParameter.blockedExtraInfo_Array.find((item) => {
+            const regEx = new RegExp(item);
+            if (regEx.test(videoInfoDict[videoBv].videoArgueMsg)) {
+                return true;
+            }
+        });
+
+        if (blockedExtraInfoHitItem) {
+            // 标记为屏蔽目标并记录触发的规则
+            markAsBlockedTarget(videoBv, "按声明屏蔽", videoInfoDict[videoBv].videoArgueMsg);
+        }
+    } else {
+        // 普通匹配，检查返回的声明中是否包含关键字
+        const blockedExtraInfoHitItem = blockedParameter.blockedExtraInfo_Array.find((item) => {
+            if (videoInfoDict[videoBv].videoArgueMsg.includes(item)) {
+                return true;
+            }
+        });
+
+        if (blockedExtraInfoHitItem) {
+            markAsBlockedTarget(videoBv, "按声明屏蔽", videoInfoDict[videoBv].videoArgueMsg);
+        }
+    }
+}
+
 // 网页获取视频UP名和UpUid (已经有API获取为什么还要网页获取？因为快……)
 function getNameAndUid(videoElement, videoBv) {
     // 如果已经有 BV号 对应的 Up主名称 Up主Uid 记录，跳过
@@ -1756,6 +1813,13 @@ function getVideoApiInfo(videoBv) {
             videoInfoDict[videoBv].videoResolution.width = videoApiInfoJson.data.dimension.width;
             videoInfoDict[videoBv].videoResolution.height = videoApiInfoJson.data.dimension.height;
 
+            // API获取的声明信息
+            if (videoApiInfoJson.data.argue_info && videoApiInfoJson.data.argue_info.argue_msg) {
+            videoInfoDict[videoBv].videoArgueMsg = videoApiInfoJson.data.argue_info.argue_msg;
+            } else {
+            videoInfoDict[videoBv].videoArgueMsg = "";
+            }
+            
             FuckYouBilibiliRecommendationSystem();
         })
         .catch((error) => consoleLogOutput(videoBv, "getVideoApiInfo() Fetch错误:", error));
@@ -2868,6 +2932,12 @@ function FuckYouBilibiliRecommendationSystem() {
         // 通过API获取视频信息（UP名、UID、AV号、时长、分区、播放数、点选数、投币数、充电专属、分辨率）
         getVideoApiInfo(videoBv);
 
+        // 是否启用 屏蔽声明信息
+        if (blockedParameter.blockedExtraInfo_Switch && blockedParameter.blockedExtraInfo_Array.length > 0) {
+            // 判断处理匹配的声明信息
+            handleBlockedExtraInfo(videoBv);
+        }
+        
         // 是否启用 屏蔽Up主名称或Up主Uid
         if (blockedParameter.blockedNameOrUid_Switch && blockedParameter.blockedNameOrUid_Array.length > 0) {
             // 判断处理匹配的屏蔽Up主名称或Up主Uid
