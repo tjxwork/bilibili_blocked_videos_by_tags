@@ -101,6 +101,8 @@ let blockedParameter = GM_getValue("GM_blockedParameter", {
     blockedNameOrUid_Switch: true,
     blockedNameOrUid_UseRegular: false,
     blockedNameOrUid_Array: [],
+    rightClickBlock_Switch: false,
+    quickExactUids: [],
 
     // 屏蔽视频分区
     blockedVideoPartitions_Switch: true,
@@ -265,6 +267,139 @@ function oldParameterAdaptation(obj) {
     }
 }
 oldParameterAdaptation(blockedParameter);
+
+// 右键屏蔽与面板共用 UID 列表。右键添加的条目只比较 UID，避免正则误匹配昵称。
+let quickPanel = null;
+let quickPanelBase;
+let quickExact = new Set(blockedParameter.quickExactUids || []);
+const blockedCards = new WeakSet();
+
+function quickUid(link) {
+    try {
+        const url = new URL(link.getAttribute("href"), document.baseURI);
+        if (url.protocol !== "https:" || url.host !== "space.bilibili.com" || url.username || url.password) return "";
+        return url.pathname.match(/^\/([1-9][0-9]*)(?:\/|$)/)?.[1] || "";
+    } catch {
+        return "";
+    }
+}
+
+function quickRead() {
+    const data = GM_getValue("GM_blockedParameter", blockedParameter);
+    oldParameterAdaptation(data);
+    if (!Array.isArray(data.blockedNameOrUid_Array)) throw new Error("无法读取 UP 主列表");
+    return data;
+}
+
+function quickWrite(data) {
+    const list = new Set(data.blockedNameOrUid_Array.map(String));
+    data.quickExactUids = (data.quickExactUids || []).filter(uid => list.has(uid));
+    GM_setValue("GM_blockedParameter", data);
+    blockedParameter = data;
+    quickExact = new Set(data.quickExactUids);
+}
+
+// 撤销或删除时重算受影响的缓存，保留其他规则对同一视频的屏蔽。
+function refreshRemovedUids(uids) {
+    for (const info of Object.values(videoInfoDict)) {
+        if (!uids.has(String(info.videoUpUid))) continue;
+        delete info.blockedTarget;
+        delete info.triggeredBlockedRules;
+        delete info.whiteListTargets;
+    }
+}
+
+let noticeStack;
+function quickNotice(message, undo) {
+    if (!noticeStack?.isConnected) {
+        noticeStack = document.createElement("div");
+        noticeStack.style.cssText = "position:fixed;right:20px;bottom:28px;z-index:2147483647;display:grid;gap:8px;justify-items:end";
+        document.documentElement.append(noticeStack);
+    }
+    const row = document.createElement("div");
+    row.setAttribute("role", "status");
+    row.style.cssText = "background:#202532;color:white;font:14px/1.6 system-ui;padding:12px 18px;border-radius:10px";
+    row.textContent = message;
+    if (undo) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "撤销";
+        button.style.cssText = "margin-left:16px;background:#ff78a0;color:#20101c;border:0;border-radius:7px;padding:4px 12px;cursor:pointer";
+        button.addEventListener("click", (event) => {
+            if (!event.isTrusted) return;
+            row.remove();
+            undo();
+        });
+        row.append(button);
+    }
+    noticeStack.append(row);
+    setTimeout(() => row.remove(), undo ? 8000 : 3500);
+}
+
+function quickChange(uid, name, undo = false) {
+    try {
+        const data = quickRead();
+        const list = data.blockedNameOrUid_Array;
+        const exact = new Set(data.quickExactUids || []);
+        const index = list.findIndex(value => String(value) === uid);
+        const hidden = data.hideBlockedWordsInMenu_Switch || data.blockedOverlayOnlyDisplaysType_Switch;
+        const who = hidden ? "该 UP 主" : "UID " + uid;
+        const panelOpen = quickPanel && document.getElementById("blockedMenuUi");
+        if (panelOpen && JSON.stringify(data) !== quickPanelBase) {
+            return quickNotice("其他页面已更改设置，请先在面板点「读取」或关闭面板再试");
+        }
+        if (undo) {
+            if (index < 0 || !exact.has(uid)) return quickNotice("该条目已变更，无需撤销");
+            list.splice(index, 1);
+            exact.delete(uid);
+        } else {
+            if (!data.rightClickBlock_Switch || !data.blockedNameOrUid_Switch) return quickNotice("右键屏蔽已关闭，请刷新页面");
+            if (data.whitelistNameOrUid_Switch && data.whitelistNameOrUid_Array?.some(
+                value => String(value) === uid || (name && String(value) === name)
+            )) return quickNotice(who + " 在白名单中，未添加");
+            if (index >= 0) return quickNotice(who + " 已在屏蔽列表中");
+            list.push(uid);
+            exact.add(uid);
+        }
+        data.quickExactUids = [...exact];
+        quickWrite(data);
+        if (panelOpen) {
+            const draft = quickPanel.blockedNameOrUid_Array;
+            const i = draft.findIndex(value => String(value) === uid);
+            if (undo && i >= 0) draft.splice(i, 1);
+            if (!undo && i < 0) draft.push(uid);
+            quickPanel.quickExactUids = [...exact];
+            quickPanelBase = JSON.stringify(data);
+        }
+        if (undo) {
+            refreshRemovedUids(new Set([uid]));
+            quickNotice("已撤销屏蔽 · " + who);
+        } else quickNotice("已屏蔽 · " + who, () => quickChange(uid, name, true));
+    } catch (error) {
+        console.error("右键屏蔽", error);
+        quickNotice("读写失败，请在屏蔽参数面板核对列表");
+        return;
+    }
+    try {
+        FuckYouBilibiliRecommendationSystem();
+    } catch (error) {
+        console.warn("刷新屏蔽结果失败", error);
+        quickNotice("已保存，请刷新页面查看结果");
+    }
+}
+
+// 由脚本 @match 限定页面，使用事件委托兼容动态加载的卡片。
+window.addEventListener("contextmenu", (event) => {
+    if (!blockedParameter.rightClickBlock_Switch || !blockedParameter.blockedNameOrUid_Switch) return;
+    if (!event.isTrusted || event.button !== 2 || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const link = event.composedPath().find(node => node instanceof HTMLAnchorElement && node.hasAttribute("href"));
+    if (!link || link.isContentEditable || link.closest("#blockedMenuUi")) return;
+    const uid = quickUid(link);
+    if (!uid) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    quickChange(uid, link.querySelector("span")?.innerText?.trim() || link.innerText.trim());
+}, true);
 
 // --------------------菜单UI部分--------------------
 
@@ -619,6 +754,12 @@ let menuUiHTML = `
                 v-model="tempInputValue.blockedNameOrUid_Array" /><button
                 @click="addArrayButton(tempInputValue, menuUiSettings, 'blockedNameOrUid_Array')">添加</button>
 
+            <div>
+                <label title="右键单击 UP 主的空间链接，8 秒内可撤销。Shift + 右键打开浏览器菜单。">
+                    <input type="checkbox" v-model="menuUiSettings.rightClickBlock_Switch"
+                        :disabled="!menuUiSettings.blockedNameOrUid_Switch" />右键空间链接屏蔽 UP 主（Shift + 右键保留菜单）
+                </label>
+            </div>
             <ul>
                 <li v-for="(value, index) in menuUiSettings.blockedNameOrUid_Array">
                     {{getDisplayText(value, index)}}<button @click="delArrayButton(index, menuUiSettings.blockedNameOrUid_Array)">×</button>
@@ -1044,6 +1185,10 @@ function blockedMenuUi() {
 
             // 读取按钮
             const refreshButton = () => {
+                blockedParameter = quickRead();
+                quickExact = new Set(blockedParameter.quickExactUids || []);
+                quickPanelBase = JSON.stringify(blockedParameter);
+                quickPanel = menuUiSettings;
                 // 使用 deepCopy 函数进行深拷贝
                 deepCopy(blockedParameter, menuUiSettings);
 
@@ -1076,11 +1221,17 @@ function blockedMenuUi() {
 
             // 保存按钮
             const saveButton = () => {
-                // 将响应式对象深拷贝到普通对象 blockedParameter
-                deepCopyReactiveObject(menuUiSettings, blockedParameter);
-
-                // 将全局屏蔽参数对象变量 blockedParameter 保存到油猴扩展存储中
-                GM_setValue("GM_blockedParameter", blockedParameter);
+                if (JSON.stringify(quickRead()) !== quickPanelBase) {
+                    showPromptText("其他页面已修改配置，请先点读取再编辑");
+                    return;
+                }
+                const next = {};
+                deepCopyReactiveObject(menuUiSettings, next);
+                const previous = quickExact;
+                quickWrite(next);
+                quickPanelBase = JSON.stringify(next);
+                menuUiSettings.quickExactUids = [...quickExact];
+                refreshRemovedUids(new Set([...previous].filter(uid => !quickExact.has(uid))));
 
                 showPromptText("保存数据");
 
@@ -1090,6 +1241,7 @@ function blockedMenuUi() {
 
             // 关闭按钮
             const closeButton = () => {
+                quickPanel = null;
                 // 获取需要删除的元素
                 let elementToRemove = document.getElementById("blockedMenuUi");
 
@@ -1657,13 +1809,13 @@ function getNameAndUid(videoElement, videoBv) {
     // 循环处理所有a标签链接
     for (let videoLinkElement of videoLinkElements) {
         // 获取的链接，如果与 Uid 的链接格式匹配的话
-        const uidLink = videoLinkElement.href.match(/space\.bilibili\.com\/(\d+)/);
+        const uidLink = quickUid(videoLinkElement);
         if (uidLink) {
             // 视频UpUid
-            videoInfoDict[videoBv].videoUpUid = uidLink[1];
+            videoInfoDict[videoBv].videoUpUid = uidLink;
 
             // 视频Up名称
-            videoInfoDict[videoBv].videoUpName = videoLinkElement.querySelector("span").innerText;
+            videoInfoDict[videoBv].videoUpName = (videoLinkElement.querySelector("span") || videoLinkElement).innerText.trim();
         }
     }
 }
@@ -1898,7 +2050,7 @@ function handleBlockedNameOrUid(videoBv) {
             const blockedNameOrUidRegEx = new RegExp(blockedNameOrUidItem);
 
             // 只有UP名称有正则的意义，Uid依然是直接对比
-            if (blockedNameOrUidRegEx.test(videoInfoDict[videoBv].videoUpName)) {
+            if (!quickExact.has(blockedNameOrUidItem) && blockedNameOrUidRegEx.test(videoInfoDict[videoBv].videoUpName)) {
                 blockedRulesItemText = videoInfoDict[videoBv].videoUpName;
                 return true;
             }
@@ -1916,7 +2068,7 @@ function handleBlockedNameOrUid(videoBv) {
     } else {
         // 使用 屏蔽Up名称和Uid数组 与 视频Up主Uid 和 视频Up主名称 进行匹配
         const blockedNameOrUidHitItem = blockedParameter.blockedNameOrUid_Array.find((blockedNameOrUidItem) => {
-            if (blockedNameOrUidItem == videoInfoDict[videoBv].videoUpName) {
+            if (!quickExact.has(blockedNameOrUidItem) && blockedNameOrUidItem == videoInfoDict[videoBv].videoUpName) {
                 blockedRulesItemText = videoInfoDict[videoBv].videoUpName;
                 return true;
             }
@@ -2594,6 +2746,12 @@ function hideNonVideoElements() {
 
 // 屏蔽视频或者取消屏蔽视频
 function blockedOrUnblocked(videoElement, videoBv, setTimeoutStatu = false) {
+    // 只恢复本脚本处理过的卡片，不影响页面自行隐藏的元素。
+    if (!videoInfoDict[videoBv].blockedTarget && blockedCards.has(videoElement)) {
+        removeHiddenOrOverlay(videoElement);
+        return;
+    }
+
     // 是白名单目标，是屏蔽目标，没有隐藏、没有叠加层：跳过
     if (
         videoInfoDict[videoBv].whiteListTargets &&
@@ -2638,6 +2796,7 @@ function blockedOrUnblocked(videoElement, videoBv, setTimeoutStatu = false) {
 
     // 隐藏或添加叠加层
     function addHiddenOrOverlay(videoElement, videoBv, setTimeoutStatu) {
+        blockedCards.add(videoElement);
         // 是否为隐藏视频模式？
         if (blockedParameter.hideVideoMode_Switch == true) {
             // 隐藏视频
@@ -2729,6 +2888,7 @@ function blockedOrUnblocked(videoElement, videoBv, setTimeoutStatu = false) {
 
     // 去除隐藏或叠加层
     function removeHiddenOrOverlay(videoElement) {
+        blockedCards.delete(videoElement);
         // 是否为隐藏视频模式？
         if (blockedParameter.hideVideoMode_Switch == true) {
             // 取消隐藏
